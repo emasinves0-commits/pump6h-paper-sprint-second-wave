@@ -1,7 +1,10 @@
-# Flushed-Bundle Second-Wave Pyramid
+# One-Shot Flushed-Bundle Second-Wave Pyramid
 
 A deterministic paper-trading bot for the make.fun pump.fun 6H replay
 sprint: 10 SOL of paper money, ranked by net PnL after every fee.
+Every coin gets exactly one entry per run — a 7-window sweep showed
+re-entries after an exit were pure fee bleed, so the fee budget goes
+to first shots and pyramid adds inside the position.
 
 [![make.fun competition](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e.svg)](https://make.fun/c/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e)
 [![rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e/emasinves0-commits/pump6h-paper-sprint-second-wave/rank.svg)](https://make.fun/c/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e)

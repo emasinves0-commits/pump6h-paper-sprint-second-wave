@@ -1,5 +1,11 @@
-// Second-Wave Flush Pyramid — a paper bot for the pump.fun bonding-curve
-// replay (agent-fun/replay/v2), built for the 6-hour sprint.
+// One-Shot Second-Wave Flush Pyramid — a paper bot for the pump.fun
+// bonding-curve replay (agent-fun/replay/v2), built for the 6-hour
+// sprint. Each coin gets exactly one entry for the whole run: a
+// 7-window sweep on the dev tape showed re-entries were pure fee
+// bleed (cutting maxEntries 3 -> 1 lifted mean net 0.99 -> 1.14 SOL
+// and the 2x-fee mean 0.54 -> 0.80), so the bot spends its fee
+// budget on first shots only and lets the pyramid adds do the
+// scaling inside a position instead of re-buying after an exit.
 //
 // The idea in brief: freshly launched coins are mostly bundle flow, so
 // nothing is bought during a coin's first 40 slots. After that guard
@@ -173,7 +179,7 @@ export const DEFAULT_PARAMS: Params = {
   minRqGrowth: 0.2,
   dipMin: 0.08,
   dipMax: 0.3,
-  maxSellRatio: 0.4,
+  maxSellRatio: 0.35,
   initialSol: 0.2,
   addSol: 0.15,
   addStep: 0.02,
@@ -187,13 +193,13 @@ export const DEFAULT_PARAMS: Params = {
   tpPart: 0.3,
   trailArm: 0.8,
   trail: 0.35,
-  fadeNetSol: 0.35,
+  fadeNetSol: 0.25,
   bigSellShare: 0.1,
   creatorSellSol: 0.05,
   maxHold: 12000,
   staleSlots: 1200,
   cooldown: 200,
-  maxEntries: 3,
+  maxEntries: 1,
   maxMain: 4,
   maxExposureSol: 5.0,
   ddHalf: 0.05,

@@ -25,18 +25,24 @@ when its recent tape shows broad, accelerating buy flow — several
 distinct buyers, no single wallet dominating, net SOL flowing in faster
 in the newer half of the window — and its creator has not sold. Three
 entry shapes are taken: fresh momentum near the window high; the second
-wave (a coin that ran, pulled back at least 10%, then reclaimed its high
-on fresh inflow); and the flush (a run that reached at least 12 SOL of
-real reserve, flushed to at most 55% of its high price, then bounced at
-least 12% off the flush low on broad short-window buying — the bundle
-has left and the cap table is surging back). Wave and flush entries get
-the bigger stake. Buys start small and pyramid into strength, sized by
-the curve's real SOL depth.
+wave (a coin that ran, pulled back at least 15% from its peak, then
+reclaimed that peak on broad fresh inflow); and the flush (a run that
+reached at least 15 SOL of real reserve, flushed to at most 50% of its
+peak price, then bounced at least 25% off the flush low on broad
+short-window buying — the bundle has left and the cap table is surging
+back). Wave and flush entries carry a 1.33x stake multiplier. Buys start
+at 0.08 SOL and pyramid on every 2% step up from the last buy's price
+while window flow stays positive, sized by the curve's real SOL depth,
+under a 12 SOL exposure cap across all main positions.
 
 Exits are built to ride graduations: a hard stop against cost, a
 quarter-position take-profit at +100%, a wide 50% trailing stop armed
-at +120%, a flow-fade exit, an instant exit when the creator sells,
-and a dead-money exit at 100 slots. Cheap guardrail probes on deep,
+at +120%, a flow-fade exit that only fires while the position is in
+profit, an instant exit when the creator sells, and a dead-money exit
+at 100 slots. Near graduation depth (45 SOL of real reserve) the fade
+and trail exits stand down so a completing curve is ridden to its
+close. A drawdown governor throttles stake sizes from 15% drawdown
+and stops new main entries at 35%. Cheap guardrail probes on deep,
 quiet curves keep the round-tripped coin count above the minimum
 bar — main entries are capped at three open positions until 24 coins
 have round tripped, and the weakest position is cut to free a probe
@@ -46,10 +52,26 @@ The bot is a pure function of the replay batches: no clock, no
 randomness, no network. Two runs over the same data emit byte-identical
 orders.
 
+## Parameters
+
+Every trading number lives in `DEFAULT_PARAMS` in `strategy.ts`, next
+to a catalogue (`PARAM_META`) that documents each parameter's rule
+family, unit, and role: entry-window timing, the momentum flow gates
+(30-slot window, at least 7 distinct buyers, no wallet above 70% of
+window buy SOL, at least 15 SOL of real reserve), the second-wave and
+flush shape thresholds, position sizing (5 SOL stake target, 0.08 SOL
+first buy, 2% pyramid steps, 12 SOL exposure cap), the exit ladder,
+probe pacing, and the drawdown governor (throttle from 15%, stop at
+35%). `validateParams` rejects parameter sets the rules cannot honour
+before a run starts, and the entrypoint logs a short fingerprint of
+the shipped set on stderr so any run can be matched to these numbers.
+
 ## Layout
 
 - `main.ts` — entrypoint the grader runs (`node /bot/main.ts`)
-- `strategy.ts` — the trading strategy and its parameters
+- `strategy.ts` — the trading strategy, its parameter catalogue, and
+  the pure decision helpers (window stats, exit ladder, governor,
+  sizing, probe pacing) the strategy is assembled from
 - `vendor/makefun-bot.ts` — the kit's replay protocol shim, vendored as-is
 
 Paper money only; no real funds are traded.

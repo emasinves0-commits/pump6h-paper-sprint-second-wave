@@ -1,10 +1,17 @@
-// One-shot flushed-bundle second-wave pyramid bot for the pump.fun 6H paper sprint.
+// One-shot flushed-bundle second-wave pyramid bot for the pump.fun 6H paper sprint,
+// sized like the board's leaders: the dev board showed the previous sizing left the
+// paying rides underweight (net PnL concentrated in two coins the bot held too small),
+// so this revision keeps the same entry shapes and spends its risk budget inside the
+// position instead — a 5 SOL stake target pyramided in 2% price steps with no
+// profit precondition on adds, a 12 SOL exposure cap, and a drawdown governor that
+// only throttles from 15% and stops new mains at 35%, still inside the 50% guardrail
+// the leaders trade through (their drawdowns run 28–31%).
 //
 // The bot watches every coin's tape from its CreateEvent but buys nothing in a coin's first
 // 40 slots: launches that young are mostly bundled flow that dumps on the next buyer. Plain
-// momentum entries wait 80 slots and need a deep curve (at least 18 SOL of real reserve)
-// showing broad, accelerating buy flow — several distinct buyers, no single wallet
-// dominating the window's buy SOL, sells at most 35% of buys, more net SOL arriving in
+// momentum entries wait 80 slots and need a deep curve (at least 15 SOL of real reserve)
+// showing broad, accelerating buy flow — several distinct buyers, no wallet above 70%
+// of the window's buy SOL, sells at most 35% of buys, more net SOL arriving in
 // the newer half of the window than the older, price near its window high, and a creator
 // who has not sold. Two further shapes qualify from 40 slots on their own short-window
 // evidence: the second wave (the coin ran, pulled back at least 15% from its peak, then
@@ -16,24 +23,25 @@
 //
 // Every coin gets exactly one main entry per run. A 7-window sweep showed re-entries after
 // an exit were pure fee bleed, so the fee budget goes to first shots and to pyramid adds
-// inside a position: buys start small and add into strength only, each add capped by the
-// curve's real SOL depth (the harness's 1%-of-reserve order cap).
+// inside a position: buys start at 0.08 SOL and add on every 2% step up from the last
+// buy's price while window flow stays positive, each add capped by the curve's real SOL
+// depth (the harness's 1%-of-reserve order cap). Requiring the position to already be
+// in profit before adding starved the very rides that pay; the price step plus positive
+// flow is the strength test.
 //
 // Exits are built to ride graduations. The runs that pay arrive hundreds of slots after
 // entry, through heavy chop, so the protective exits guard gains rather than scalp noise:
-// a hard stop against cost cuts losers, a half-position take-profit at +150% banks part
-// of a runner, a wide 35% trailing stop armed at +80% protects the rest, the flow-fade
+// a hard stop against cost cuts losers, a quarter-position take-profit at +100% banks part
+// of a runner, a wide 50% trailing stop armed at +120% protects the rest, the flow-fade
 // exit (net flow over 60 slots below -0.25 SOL) only fires while the position is in
-// profit, a creator sell of at least 0.5 SOL exits at once, and time/staleness limits
-// close what never moved. Near graduation depth the fade and trail exits stand down so a
+// profit, a creator sell exits at once, and a dead-money exit at 100 slots closes what
+// never moved. Near graduation depth the fade and trail exits stand down so a
 // completing curve is ridden to its close.
 //
 // Cheap guardrail probes on deep, quiet curves keep the round-tripped coin count above
 // the 20-coin bar: main entries are capped at three open positions until 24 coins have
 // round tripped, probes pace against elapsed block time, and the weakest main position is
-// cut to free a probe slot when the pace falls behind. A drawdown governor throttles
-// stakes from 5% drawdown and stops new main entries at 15%, far inside the 50%
-// guardrail.
+// cut to free a probe slot when the pace falls behind.
 //
 // The bot is a pure function of the replay batches: no clock, no randomness, no network,
 // iteration only over insertion-ordered maps fed by the batch stream. Two runs over the
@@ -176,9 +184,9 @@ export const DEFAULT_PARAMS: Params = {
   accel: 1,
   nearHigh: 0.95,
   breakoutNear: 0,
-  maxBuyerShare: 0.5,
+  maxBuyerShare: 0.7,
   maxSellRatio: 0.35,
-  minRqSol: 18,
+  minRqSol: 15,
   maxRqSol: 80,
   minAge: 80,
   wavePullback: 0.15,
@@ -195,20 +203,20 @@ export const DEFAULT_PARAMS: Params = {
   flushShortBuyers: 5,
   flushShortNetSol: 1.2,
   flushMult: 1.33,
-  stakeSol: 1.5,
-  initialSol: 0.05,
+  stakeSol: 5,
+  initialSol: 0.08,
   addSol: 0.5,
-  addStep: 0.05,
-  addIfUp: 0.1,
+  addStep: 0.02,
+  addIfUp: 0,
   addNetSol: 0.3,
   minBuySol: 0.01,
   buySlipBps: 1500,
-  maxExposureSol: 8,
+  maxExposureSol: 12,
   stopLoss: 0.25,
-  tp1Up: 1.5,
-  tp1Part: 0.5,
-  trail: 0.35,
-  trailArm: 0.8,
+  tp1Up: 1,
+  tp1Part: 0.25,
+  trail: 0.5,
+  trailArm: 1.2,
   fadeWindow: 60,
   fadeNetSol: 0.25,
   fadeMinRatio: 1,
@@ -216,7 +224,7 @@ export const DEFAULT_PARAMS: Params = {
   maxHold: 3000,
   holdIfUp: 0.2,
   staleSlots: 900,
-  deadSlots: 150,
+  deadSlots: 100,
   deadRatio: 1.02,
   rideRqSol: 45,
   maxEntries: 1,
@@ -228,8 +236,8 @@ export const DEFAULT_PARAMS: Params = {
   probeMaxFlowSol: 6,
   probeFreshSlots: 400,
   maxProbes: 2,
-  govThrottleDd: 0.05,
-  govStopDd: 0.15,
+  govThrottleDd: 0.15,
+  govStopDd: 0.35,
   govMinScale: 0.25,
 };
 

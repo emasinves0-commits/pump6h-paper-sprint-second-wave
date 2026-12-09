@@ -17,7 +17,13 @@
 
 import { runBot } from './vendor/makefun-bot.ts';
 import type { Batch, Bot, BotState, Done, OrdersResult } from './vendor/makefun-bot.ts';
-import { createStrategy, DEFAULT_PARAMS } from './strategy.ts';
+import {
+  createStrategy,
+  DEFAULT_PARAMS,
+  paramFingerprint,
+  paramGroupCounts,
+  validateParams,
+} from './strategy.ts';
 
 // The strategy is a pure function of the batches it is shown: it keeps its
 // own per-coin bookkeeping internally and answers each batch with the
@@ -45,6 +51,30 @@ function assertStrategyShape(candidate: Bot): void {
 
 assertStrategyShape(strategy);
 
+// The shipped parameter set is the strategy's identity: its fingerprint is
+// derived from the parameter catalogue in strategy.ts, so any future edit
+// to a shipped number changes the fingerprint a run logs. Validating here
+// as well as inside createStrategy keeps the failure at the wiring layer,
+// before the first batch arrives, with every problem named at once. The
+// summary goes to stderr only; stdout stays the protocol channel.
+function logParameterSummary(): void {
+  const issues = validateParams(DEFAULT_PARAMS);
+  if (issues.length > 0) {
+    throw new Error(`shipped parameters invalid: ${issues.join('; ')}`);
+  }
+  const groups = paramGroupCounts()
+    .map((g) => `${g.group}=${g.count}`)
+    .join(' ');
+  console.error(`params: fingerprint=${paramFingerprint(DEFAULT_PARAMS)} ${groups}`);
+  console.error(
+    `params: stake=${DEFAULT_PARAMS.stakeSol} SOL initial=${DEFAULT_PARAMS.initialSol} SOL ` +
+      `add_step=${DEFAULT_PARAMS.addStep} exposure_cap=${DEFAULT_PARAMS.maxExposureSol} SOL ` +
+      `governor=${DEFAULT_PARAMS.govThrottleDd}/${DEFAULT_PARAMS.govStopDd}`,
+  );
+}
+
+logParameterSummary();
+
 // Forward the shim's callbacks to the strategy untouched. Orders come back
 // from onBatch exactly as the strategy produced them — no filtering,
 // reordering, or resizing happens in this layer, because the strategy
@@ -60,7 +90,8 @@ const bot: Bot = {
       `hello: protocol=${hello.protocol} capital=${hello.capital.lamports} ` +
         `max_positions=${hello.caps.max_open_positions} ` +
         `max_orders_per_batch=${hello.caps.max_orders_per_batch} ` +
-        `latency_slots=${hello.latency_slots}`,
+        `latency_slots=${hello.latency_slots} ` +
+        `params=${paramFingerprint(DEFAULT_PARAMS)}`,
     );
     await strategy.onHello?.(state);
   },

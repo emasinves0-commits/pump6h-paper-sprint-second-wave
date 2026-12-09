@@ -21,8 +21,9 @@ import { createStrategy, DEFAULT_PARAMS } from './strategy.ts';
 
 // The strategy is a pure function of the batches it is shown: it keeps its
 // own per-coin bookkeeping internally and answers each batch with the
-// orders for that slot. Building it once here, with the tuned defaults,
-// keeps a single instance alive for the whole replay.
+// orders for that slot. Building it once here, with the leader-sized
+// revision defaults (5 SOL pyramid stake, adds on 2% steps), keeps a
+// single instance alive for the whole replay.
 const strategy: Bot = createStrategy(DEFAULT_PARAMS);
 
 // Fail fast if the strategy ever stops honouring the Bot contract. runBot
